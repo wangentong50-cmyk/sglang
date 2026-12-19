@@ -30,6 +30,7 @@ def clean_environment(monkeypatch):
 
 def size(mode="normal", chunk=8192, max_prefill=32768, hidden=4096, topk=8):
     with (
+        patch.object(deepep_hccl, "max_prefill_buffer_tokens", return_value=chunk),
         patch.object(
             deepep_hccl,
             "get_exec",
@@ -159,7 +160,6 @@ def startup(autotune, backend="hccl"):
         dist_timeout=None,
         moe_ep_size=8,
     )
-    schedule = SimpleNamespace(max_prefill_tokens=32768, chunked_prefill_size=8192)
     model = SimpleNamespace(
         hf_text_config=SimpleNamespace(hidden_size=4096, num_experts_per_tok=8)
     )
@@ -202,7 +202,7 @@ def startup(autotune, backend="hccl"):
         ),
         patch.object(deepep_hccl, "get_exec", return_value=SimpleNamespace(moe=moe)),
         patch.object(deepep_hccl, "get_parallel", return_value=parallel_context),
-        patch.object(deepep_hccl, "get_schedule", return_value=schedule),
+        patch.object(deepep_hccl, "max_prefill_buffer_tokens", return_value=8192),
         patch.object(deepep_hccl, "model_config_of", return_value=model),
         patch.object(deepep_hccl, "get_deepep_hccl_buffer_size", side_effect=sizing),
     ):

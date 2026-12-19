@@ -4,7 +4,12 @@ import logging
 import os
 
 from sglang.srt.arg_groups.model_override_base import model_config_of
-from sglang.srt.runtime_context import get_exec, get_parallel, get_schedule
+from sglang.srt.runtime_context import (
+    get_exec,
+    get_parallel,
+    get_schedule,
+    max_prefill_buffer_tokens,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -58,10 +63,8 @@ def get_deepep_hccl_buffer_size(server_args) -> int | None:
     ):
         return None
 
-    schedule = get_schedule()
-    rows = schedule.max_prefill_tokens
-    if schedule.chunked_prefill_size is not None and schedule.chunked_prefill_size > 0:
-        rows = min(rows, schedule.chunked_prefill_size)
+    # PP dynamic chunking can probe above the configured chunk size.
+    rows = max_prefill_buffer_tokens() or get_schedule().max_prefill_tokens
 
     streamed = _PER_ROUND_TOKENS in os.environ
     if streamed != (_ROUND in os.environ):
